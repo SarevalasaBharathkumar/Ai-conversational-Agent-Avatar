@@ -92,6 +92,23 @@ Code: `livekit-voice-agent/rag.py`. Both answer through the same `ask_knowledge_
 
 To add another backend, add a class with `ask(question) -> str` to `rag.py` and register it in `get_rag()`.
 
+## Recipe: "remove Pinecone, keep only Gemini"
+If asked to drop Pinecone, do ALL of these (Gemini already works standalone, so this is cleanup, not new code):
+
+1. **Code - `livekit-voice-agent/rag.py`**: delete the `PineconeRAG` class; in `get_rag()` remove `"pinecone"` from `table` and make the default `names = ["gemini"]` (drop the Pinecone/Gemini default list and the `_gemini_configured()` check). Update the module docstring. Leave `FallbackRAG`, `GeminiRAG`, `build_index` as they are. In `agent.py`, fix the comment above `rag = get_rag()`.
+2. **Dependencies - `livekit-voice-agent/pyproject.toml`**: remove `pinecone==...` and `pinecone-plugin-assistant==...`. Then run `uv lock && uv sync` (stop the running agent first on Windows, it locks the venv).
+3. **Environment variables** - in BOTH `livekit-voice-agent/.env.example` and the user's `livekit-voice-agent/.env.local`:
+   - remove `PINECONE_API_KEY`, `ASSISTANT_NAME` and `RAG_BACKEND` (or leave them blank if the user prefers);
+   - keep `GEMINI_API_KEY` (required) and the LiveKit/BEY keys;
+   - unused/legacy: `GEMINI_STORE_NAME` (old File Search setup) and `NEXT_PUBLIC_LIVEKIT_URL` (the Python agent never reads it) can be deleted;
+   - never print or commit real values; only edit key names/blank values in `.env.example`.
+   Frontend env (`agent-starter-react/.env.local`) needs no change; its `NEXT_PUBLIC_APP_CONFIG_ENDPOINT` and `SANDBOX_ID` are only for LiveKit Cloud Sandbox and may be blank/removed.
+4. **Docs - this README**: remove Pinecone from the intro table, prerequisites, the env blocks, "How the RAG works", "RAG backends" (describe Gemini as the only backend and delete the fallback paragraph), the "Adapting" steps, and the troubleshooting lines about Pinecone keys/pins. Remove this recipe section too.
+5. **Verify**: `grep -ri pinecone --exclude-dir=node_modules --exclude-dir=.venv --exclude-dir=.git --exclude=uv.lock .` should return nothing (uv.lock must also lose pinecone after `uv lock`); run `uv run ingest_gemini.py` if `rag_docs/` changed; ask one question through `rag.GeminiRAG().ask(...)`; restart the agent and test a call.
+6. Commit and push if the user asked for it.
+
+The reverse (re-adding Pinecone as primary) is the same list backwards: restore `PineconeRAG`, the two dependencies, and `PINECONE_API_KEY` / `ASSISTANT_NAME` in the env files.
+
 ## Adapting this project to another topic / RAG system
 The code is generic; only the content is RGUKT-specific. To turn it into, say, a hospital helpdesk, HR bot or course tutor (a human or another AI agent can follow these steps):
 
