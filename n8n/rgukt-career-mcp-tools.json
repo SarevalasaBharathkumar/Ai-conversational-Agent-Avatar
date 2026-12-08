@@ -1,0 +1,120 @@
+{
+  "createdAt": "2025-12-11T08:35:58.407Z",
+  "updatedAt": "2025-12-14T02:09:38.000Z",
+  "id": "GRhuWOgzyCD7Enrr",
+  "name": "RGUKT Career Agent - MCP tools (Gmail + SerpAPI)",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "path": "1f303461-d2b5-48db-90c0-8f5282d5f6f7"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        -80
+      ],
+      "id": "36065066-d527-4c75-b2f4-54757c6b291f",
+      "name": "MCP Server Trigger",
+      "webhookId": "1f303461-d2b5-48db-90c0-8f5282d5f6f7"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -368,
+        96
+      ],
+      "id": "d96db45a-4dec-4239-ad16-184584ced17d",
+      "name": "Send a message in Gmail",
+      "webhookId": "134797fe-36d6-48dd-b687-5e68b34fc5a1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "uEZlvI16gdoOMPms",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -64
+      ],
+      "id": "03afeca2-5a02-49a3-9186-e05ad3fc051d",
+      "name": "SerpAPI",
+      "credentials": {
+        "serpApi": {
+          "id": "3EWtBWfAaYL11IbB",
+          "name": "SerpAPI account 2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "e1107ed6-286c-4146-82a1-50a2b0d65a01",
+  "triggerCount": 1,
+  "tags": [],
+  "shared": [
+    {
+      "createdAt": "2025-12-11T08:35:58.423Z",
+      "updatedAt": "2025-12-11T08:35:58.423Z",
+      "role": "workflow:owner",
+      "workflowId": "GRhuWOgzyCD7Enrr",
+      "projectId": "08viX4rAHMy0cPuw",
+      "project": {
+        "createdAt": "2025-09-18T06:04:02.893Z",
+        "updatedAt": "2025-09-18T06:05:33.432Z",
+        "id": "08viX4rAHMy0cPuw",
+        "name": "Bharath Kumar Sarevalasa <sarevalasab@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null
+      }
+    }
+  ]
+}

@@ -64,8 +64,15 @@ cd agent-starter-react && pnpm dev
 ```
 Open http://localhost:3000 and start a session. The agent log should show `registered worker`.
 
-## Optional: n8n MCP tools
-`agent.py` connects to an MCP server at `http://localhost:5678/mcp/<id>` (an n8n workflow for email/search tools). Without n8n running locally those tools are unavailable; the agent still starts. To use it, run n8n on port 5678 and update the URL in `agent.py`.
+## n8n MCP tools (email + web search)
+`agent.py` connects to an n8n MCP server at `http://localhost:5678/mcp/1f303461-d2b5-48db-90c0-8f5282d5f6f7`. The workflow is saved in `n8n/rgukt-career-mcp-tools.json` (MCP Server Trigger with **Gmail send** and **SerpAPI search** tools). Without it the agent still starts, but the email/search tools are unavailable.
+
+Setup:
+```bash
+npm i -g n8n && n8n start                                  # http://localhost:5678
+# in the n8n UI: Workflows -> Import from File -> n8n/rgukt-career-mcp-tools.json
+```
+Then create two credentials in n8n and attach them to the nodes: **Gmail OAuth2** and **SerpAPI** (API key). Open the workflow, check the MCP Server Trigger path equals `1f303461-d2b5-48db-90c0-8f5282d5f6f7` (or update the URL in `agent.py`), and **activate** the workflow. Credentials are not exported, so they must be re-entered on a new machine.
 
 ## Troubleshooting
 - **`KeyError: PINECONE_API_KEY` / `ASSISTANT_NAME`** – `livekit-voice-agent/.env.local` is missing or incomplete.
