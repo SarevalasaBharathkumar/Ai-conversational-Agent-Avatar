@@ -74,6 +74,25 @@ npm i -g n8n && n8n start                                  # http://localhost:56
 ```
 Then create two credentials in n8n and attach them to the nodes: **Gmail OAuth2** and **SerpAPI** (API key). Open the workflow, check the MCP Server Trigger path equals `1f303461-d2b5-48db-90c0-8f5282d5f6f7` (or update the URL in `agent.py`), and **activate** the workflow. Credentials are not exported, so they must be re-entered on a new machine.
 
+## How the RAG works
+This is a RAG (retrieval-augmented generation) system. The PDFs in `rag_docs/` are uploaded to a **Pinecone Assistant** (named by `ASSISTANT_NAME`). When a student asks about companies, CGPA, placement stats, etc., the LLM calls the `ask_knowledge_base` tool in `livekit-voice-agent/agent.py`, which queries that Assistant and speaks the answer. Nothing is stored in this repo except the source PDFs; the index lives in Pinecone.
+
+## Adapting this project to another topic / RAG system
+The code is generic; only the content is RGUKT-specific. To turn it into, say, a hospital helpdesk, HR bot or course tutor (a human or another AI agent can follow these steps):
+
+1. **Replace the knowledge base**
+   - Put your new documents in `rag_docs/` (delete the old PDFs).
+   - In the Pinecone console, create a new Assistant (or empty the old one) and upload the new files.
+   - Set `ASSISTANT_NAME` and `PINECONE_API_KEY` in `livekit-voice-agent/.env.local`.
+2. **Rewrite the prompt** - in `agent.py`, edit the `RGUKT_CAREER_AGENT_PROMPT` string (rename it too). Change: Identity & Role, Core Responsibilities, Communication Style, the tool-usage rules, example conversations, error handling and prohibited actions. Keep the tool names (`ask_knowledge_base`, `send_gmail`, `web_search`) consistent with what the prompt tells the model to use.
+3. **Update the tool description** - the docstring of `ask_knowledge_base` in `agent.py` ("student information and placement statistics") is what the LLM reads to decide when to call it; describe your new topic.
+4. **Adjust the optional tools** - the email/search tools come from n8n (`n8n/`). Change the email subject/signature in the prompt, or remove `mcp_servers=[...]` in `agent.py` if you don't need them.
+5. **Rebrand the frontend** - `agent-starter-react/app-config.ts` (`companyName`, `pageTitle`, `pageDescription`, `logo`, accent colours, `startButtonText`), the logo in `agent-starter-react/public/`, and the text in `components/app/welcome-view.tsx` and `app/(app)/layout.tsx`.
+6. **Optional** - change the avatar (`bey.AvatarSession(avatar_id=...)`), voice (`tts=` in `AgentSession`), model (`llm=`) and language (`stt=`) in `agent.py`.
+7. **Restart** the agent (`uv run agent.py dev`) and test with a question your documents can answer.
+
+To use a different vector store instead of Pinecone, replace the `Pinecone(...)` setup and the body of `ask_knowledge_base` in `agent.py` with calls to your retriever (it just has to take a question string and return an answer string); the rest of the project stays the same.
+
 ## Troubleshooting
 - **`KeyError: PINECONE_API_KEY` / `ASSISTANT_NAME`** – `livekit-voice-agent/.env.local` is missing or incomplete.
 - **Agent never registers** – check `LIVEKIT_URL`/key/secret belong to the same project.
