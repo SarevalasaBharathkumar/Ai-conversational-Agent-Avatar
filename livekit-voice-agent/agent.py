@@ -6,8 +6,7 @@ from livekit.plugins import noise_cancellation, silero
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
 import os
-from pinecone import Pinecone
-from pinecone_plugins.assistant.models.chat import Message
+from rag import get_rag
 from livekit.agents import function_tool
 
 from livekit.agents import BackgroundAudioPlayer, AudioConfig, BuiltinAudioClip
@@ -20,18 +19,14 @@ from livekit.agents import RoomInputOptions
 load_dotenv(".env.local")
 
 
-# Initialize Pinecone outside the class
-pc = Pinecone(api_key=os.environ["PINECONE_API_KEY"])
-assistant = pc.assistant.Assistant(
-    assistant_name=os.environ["ASSISTANT_NAME"]
-)
+# RAG backend chosen by RAG_BACKEND in .env.local (pinecone | gemini); see rag.py
+rag = get_rag()
+
 
 @function_tool
 async def ask_knowledge_base(question: str) -> str:
-    """Query the Pinecone Assistant knowledge base for student information and placement statistics."""
-    msg = Message(role="user", content=question)
-    resp = assistant.chat(messages=[msg])
-    return resp.message.content
+    """Query the knowledge base for student information and placement statistics."""
+    return rag.ask(question)
 
 
 class Assistant(Agent):

@@ -32,6 +32,10 @@ NEXT_PUBLIC_LIVEKIT_URL=wss://<project>.livekit.cloud
 PINECONE_API_KEY=
 ASSISTANT_NAME=        # name of the Pinecone Assistant
 BEY_API_KEY=
+# Optional - only to use Gemini instead of Pinecone (see "RAG backends")
+RAG_BACKEND=           # pinecone (default) or gemini
+GEMINI_API_KEY=
+GEMINI_STORE_NAME=     # printed by `uv run ingest_gemini.py`
 ```
 
 **`agent-starter-react/.env.local`**
@@ -77,13 +81,27 @@ Then create two credentials in n8n and attach them to the nodes: **Gmail OAuth2*
 ## How the RAG works
 This is a RAG (retrieval-augmented generation) system. The PDFs in `rag_docs/` are uploaded to a **Pinecone Assistant** (named by `ASSISTANT_NAME`). When a student asks about companies, CGPA, placement stats, etc., the LLM calls the `ask_knowledge_base` tool in `livekit-voice-agent/agent.py`, which queries that Assistant and speaks the answer. Nothing is stored in this repo except the source PDFs; the index lives in Pinecone.
 
+## RAG backends: Pinecone (default) or Gemini
+The backend is chosen by `RAG_BACKEND` in `livekit-voice-agent/.env.local`; the code is in `livekit-voice-agent/rag.py`. Both answer through the same `ask_knowledge_base` tool.
+
+- **Pinecone** (default, `RAG_BACKEND` empty or `pinecone`): needs `PINECONE_API_KEY` and `ASSISTANT_NAME`.
+- **Gemini File Search** (`RAG_BACKEND=gemini`): Google-managed RAG, no Pinecone needed.
+  1. Get a key at https://aistudio.google.com/apikey and set `GEMINI_API_KEY`.
+  2. Index the documents once: `cd livekit-voice-agent && uv run ingest_gemini.py` (uploads everything in `rag_docs/`).
+  3. Copy the printed `GEMINI_STORE_NAME=fileSearchStores/...` into `.env.local`, set `RAG_BACKEND=gemini`, restart the agent.
+  Optional: `GEMINI_MODEL` (default `gemini-2.5-flash`).
+
+> The Gemini path was written against the `google-genai` File Search API but has not been run end-to-end (no Gemini key was available); the Pinecone path is tested.
+
+To add another backend, add a class with `ask(question) -> str` to `rag.py` and register it in `get_rag()`.
+
 ## Adapting this project to another topic / RAG system
 The code is generic; only the content is RGUKT-specific. To turn it into, say, a hospital helpdesk, HR bot or course tutor (a human or another AI agent can follow these steps):
 
 1. **Replace the knowledge base**
    - Put your new documents in `rag_docs/` (delete the old PDFs).
-   - In the Pinecone console, create a new Assistant (or empty the old one) and upload the new files.
-   - Set `ASSISTANT_NAME` and `PINECONE_API_KEY` in `livekit-voice-agent/.env.local`.
+   - Pinecone: create a new Assistant (or empty the old one), upload the new files, set `ASSISTANT_NAME` and `PINECONE_API_KEY` in `livekit-voice-agent/.env.local`.
+   - Gemini: run `uv run ingest_gemini.py` and set `GEMINI_STORE_NAME` (see above).
 2. **Rewrite the prompt** - in `agent.py`, edit the `RGUKT_CAREER_AGENT_PROMPT` string (rename it too). Change: Identity & Role, Core Responsibilities, Communication Style, the tool-usage rules, example conversations, error handling and prohibited actions. Keep the tool names (`ask_knowledge_base`, `send_gmail`, `web_search`) consistent with what the prompt tells the model to use.
 3. **Update the tool description** - the docstring of `ask_knowledge_base` in `agent.py` ("student information and placement statistics") is what the LLM reads to decide when to call it; describe your new topic.
 4. **Adjust the optional tools** - the email/search tools come from n8n (`n8n/`). Change the email subject/signature in the prompt, or remove `mcp_servers=[...]` in `agent.py` if you don't need them.
@@ -91,7 +109,7 @@ The code is generic; only the content is RGUKT-specific. To turn it into, say, a
 6. **Optional** - change the avatar (`bey.AvatarSession(avatar_id=...)`), voice (`tts=` in `AgentSession`), model (`llm=`) and language (`stt=`) in `agent.py`.
 7. **Restart** the agent (`uv run agent.py dev`) and test with a question your documents can answer.
 
-To use a different vector store instead of Pinecone, replace the `Pinecone(...)` setup and the body of `ask_knowledge_base` in `agent.py` with calls to your retriever (it just has to take a question string and return an answer string); the rest of the project stays the same.
+For any other retriever, add a backend class in `rag.py` (see above); the rest of the project stays the same.
 
 ## Troubleshooting
 - **`KeyError: PINECONE_API_KEY` / `ASSISTANT_NAME`** – `livekit-voice-agent/.env.local` is missing or incomplete.
