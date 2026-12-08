@@ -81,15 +81,16 @@ Then create two credentials in n8n and attach them to the nodes: **Gmail OAuth2*
 ## How the RAG works
 This is a RAG (retrieval-augmented generation) system. The PDFs in `rag_docs/` are uploaded to a **Pinecone Assistant** (named by `ASSISTANT_NAME`). When a student asks about companies, CGPA, placement stats, etc., the LLM calls the `ask_knowledge_base` tool in `livekit-voice-agent/agent.py`, which queries that Assistant and speaks the answer. Nothing is stored in this repo except the source PDFs; the index lives in Pinecone.
 
-## RAG backends: Pinecone (default) or Gemini
-The backend is chosen by `RAG_BACKEND` in `livekit-voice-agent/.env.local`; the code is in `livekit-voice-agent/rag.py`. Both answer through the same `ask_knowledge_base` tool.
+## RAG backends: Pinecone (primary) with Gemini fallback
+Code: `livekit-voice-agent/rag.py`. Both answer through the same `ask_knowledge_base` tool.
 
-- **Pinecone** (default, `RAG_BACKEND` empty or `pinecone`): needs `PINECONE_API_KEY` and `ASSISTANT_NAME`.
-- **Gemini File Search** (`RAG_BACKEND=gemini`): Google-managed RAG, no Pinecone needed.
+- **Pinecone** (primary): needs `PINECONE_API_KEY` and `ASSISTANT_NAME`.
+- **Gemini File Search** (fallback): Google-managed vector store. Set it up once:
   1. Get a key at https://aistudio.google.com/apikey and set `GEMINI_API_KEY`.
-  2. Index the documents once: `cd livekit-voice-agent && uv run ingest_gemini.py` (uploads everything in `rag_docs/`).
-  3. Copy the printed `GEMINI_STORE_NAME=fileSearchStores/...` into `.env.local`, set `RAG_BACKEND=gemini`, restart the agent.
-  Optional: `GEMINI_MODEL` (default `gemini-2.5-flash`).
+  2. Index the documents: `cd livekit-voice-agent && uv run ingest_gemini.py` (uploads everything in `rag_docs/`).
+  3. Copy the printed `GEMINI_STORE_NAME=fileSearchStores/...` into `.env.local` and restart the agent.
+
+**Behaviour:** by default Pinecone is tried first; if it errors (outage, quota, bad key) the query goes to Gemini automatically. Gemini is only added when `GEMINI_API_KEY` and `GEMINI_STORE_NAME` are set. Override with `RAG_BACKEND`: `pinecone` (no fallback), `gemini` (Gemini only), or a priority list like `gemini,pinecone`. Optional `GEMINI_MODEL` (default `gemini-2.5-flash`). The agent log prints `[rag] ...` lines showing which backends are active and when a fallback happens.
 
 > The Gemini path was written against the `google-genai` File Search API but has not been run end-to-end (no Gemini key was available); the Pinecone path is tested.
 

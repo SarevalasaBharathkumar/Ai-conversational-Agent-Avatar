@@ -43,10 +43,47 @@ class GeminiRAG:
         return resp.text or "I couldn't find that in the knowledge base."
 
 
+class FallbackRAG:
+    """Try each backend in order; if one errors (or can't be built), use the next."""
+
+    def __init__(self, builders):
+        self.backends = []
+        for name, build in builders:
+            try:
+                self.backends.append((name, build()))
+            except Exception as e:  # missing keys / bad config
+                print(f"[rag] {name} unavailable: {e}")
+        if not self.backends:
+            raise RuntimeError("No RAG backend could be initialised; check .env.local")
+        print("[rag] backends:", [n for n, _ in self.backends])
+
+    def ask(self, question: str) -> str:
+        last = None
+        for name, b in self.backends:
+            try:
+                return b.ask(question)
+            except Exception as e:
+                print(f"[rag] {name} failed ({e!r}); trying next backend")
+                last = e
+        raise last
+
+
+def _gemini_configured() -> bool:
+    return bool(os.environ.get("GEMINI_API_KEY") and os.environ.get("GEMINI_STORE_NAME"))
+
+
 def get_rag():
-    backend = (os.environ.get("RAG_BACKEND") or "pinecone").lower()
-    if backend == "gemini":
-        return GeminiRAG()
-    if backend == "pinecone":
-        return PineconeRAG()
-    raise ValueError(f"Unknown RAG_BACKEND: {backend}")
+    """RAG_BACKEND: pinecone (default) | gemini | pinecone,gemini ...  (comma list = priority order).
+
+    With the default, Gemini is added automatically as a fallback when
+    GEMINI_API_KEY and GEMINI_STORE_NAME are set. Set RAG_BACKEND=pinecone to disable that.
+    """
+    raw = (os.environ.get("RAG_BACKEND") or "").lower().replace(" ", "")
+    names = [n for n in raw.split(",") if n]
+    if not names:
+        names = ["pinecone"] + (["gemini"] if _gemini_configured() else [])
+    table = {"pinecone": PineconeRAG, "gemini": GeminiRAG}
+    for n in names:
+        if n not in table:
+            raise ValueError(f"Unknown RAG backend: {n}")
+    return FallbackRAG([(n, table[n]) for n in names])
