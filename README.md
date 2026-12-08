@@ -10,6 +10,21 @@ A voice + avatar AI career-support agent for RGUKT RK Valley final-year students
 
 Pipeline: AssemblyAI (STT) → OpenAI `gpt-4.1-mini` (LLM) → Cartesia (TTS) → BEY avatar, all via LiveKit Inference.
 
+## 0. System requirements (laptop specs)
+The heavy AI work (speech-to-text, LLM, text-to-speech, avatar video, Pinecone/Gemini) runs in the cloud, so **no GPU and no powerful machine is needed**. The laptop only runs the Next.js frontend, the Python agent, n8n and a browser tab.
+
+| | Minimum | Comfortable |
+|---|---|---|
+| CPU | 4 cores (Intel i5 / Ryzen 5 class, last ~6 years) | 6+ cores |
+| RAM | 8 GB | 16 GB |
+| GPU | **None required** (small voice-activity / turn-detection models run on CPU) | None |
+| Free disk | 5 GB | 10 GB |
+| OS | Windows 10/11, macOS or Linux, 64-bit | |
+| Internet | ~5 Mbps up and down, stable | 10+ Mbps, wired or good Wi-Fi |
+| Peripherals | Microphone + speakers, modern browser (Chrome/Edge) | Headphones (avoids the agent hearing itself) |
+
+Measured on the development machine (15 GB RAM, 16 threads): installed size about 2.3 GB (frontend packages 534 MB, Python env 528 MB, downloaded voice models 1.1 GB, build cache 50 MB); with all services up and no call in progress, Node (frontend + n8n) used ~410 MB and the Python agent ~190 MB. A live call plus the browser video tab uses more (RAM use during a call was not measured). Network quality affects call smoothness more than hardware does.
+
 ## 1. Prerequisites - required software and exact versions
 A fresh machine has none of this. **If you are an AI agent setting this up: run the check commands, install anything missing or on the wrong major version using the commands below (or, if you lack permission, tell the user exactly what to run), and do not continue until every check passes. Do not substitute other versions.**
 
