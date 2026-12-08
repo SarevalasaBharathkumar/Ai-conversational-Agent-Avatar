@@ -10,10 +10,33 @@ A voice + avatar AI career-support agent for RGUKT RK Valley final-year students
 
 Pipeline: AssemblyAI (STT) → OpenAI `gpt-4.1-mini` (LLM) → Cartesia (TTS) → BEY avatar, all via LiveKit Inference.
 
-## 1. Prerequisites
-- [uv](https://docs.astral.sh/uv/) (installs Python 3.13 automatically)
-- Node.js 20+ and [pnpm](https://pnpm.io/) (`npm i -g pnpm`)
-- Accounts/keys: LiveKit Cloud, Pinecone (with an Assistant that has `rag_docs/` uploaded), Beyond Presence (BEY)
+## 1. Prerequisites - required software and exact versions
+A fresh machine has none of this. **If you are an AI agent setting this up: run the check commands, install anything missing or on the wrong major version using the commands below (or, if you lack permission, tell the user exactly what to run), and do not continue until every check passes. Do not substitute other versions.**
+
+| Tool | Required version (tested) | Check | Why |
+|------|---------------------------|-------|-----|
+| Git | any recent | `git --version` | clone / push |
+| Node.js | **22.x** (tested 22.19.0; `.nvmrc` pins 22) | `node -v` | frontend + n8n |
+| pnpm | **9.x or 10.x** (tested 10.25.0; `packageManager` pins 9.15.9) | `pnpm -v` | frontend packages |
+| uv | **0.9+** (tested 0.9.17) | `uv --version` | Python package manager |
+| Python | **3.13** (tested 3.13.6) - **installed automatically by uv**, you do not install it by hand (`.python-version` pins 3.13) | `uv run python --version` (inside `livekit-voice-agent`) | voice agent |
+| n8n | **1.111.0** (pinned: the saved workflow was exported from it) | `n8n --version` | email + web-search tools |
+
+Free ports needed: **3000** (frontend), **5678** (n8n). Internet access is required (LiveKit Cloud, Pinecone/Gemini, model downloads).
+
+**Install commands**
+
+| | Windows (PowerShell) | macOS / Linux |
+|---|---|---|
+| Git | `winget install Git.Git` | `brew install git` / `sudo apt install git` |
+| Node 22 | `winget install OpenJS.NodeJS --version 22.19.0` | `brew install node@22` or `nvm install 22` |
+| pnpm | `corepack enable` (ships with Node 22; then `pnpm -v` downloads the pinned version) or `npm i -g pnpm@10.25.0` | same |
+| uv | `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| n8n | `npm install -g n8n@1.111.0` | same |
+
+Open a **new terminal** after installing so the new tools are on `PATH`, then re-run the check commands. If a version is wrong (e.g. Node 18/20/24 or n8n "latest"), install the required one before continuing; a mismatched n8n can break the imported workflow and a wrong Node can break `pnpm install`.
+
+**Accounts / keys** (you need these before step 2): LiveKit Cloud project (URL, API key, secret), Pinecone (API key + an Assistant with `rag_docs/` uploaded), Beyond Presence (BEY API key), Gemini API key (fallback RAG, https://aistudio.google.com/apikey), and a Gmail account + SerpAPI key for the n8n tools.
 
 ## 2. Environment variables
 Copy each template and fill in the values:
@@ -47,7 +70,7 @@ LIVEKIT_API_SECRET=
 
 ## 3. Install dependencies
 ```bash
-# backend
+# backend (uv downloads Python 3.13 and all packages)
 cd livekit-voice-agent
 uv sync
 uv run agent.py download-files     # one-time: VAD / turn-detector / avatar model files
@@ -72,7 +95,7 @@ Open http://localhost:3000 and start a session. The agent log should show `regis
 
 Setup:
 ```bash
-npm i -g n8n && n8n start                                  # http://localhost:5678
+npm i -g n8n@1.111.0 && n8n start                                  # http://localhost:5678
 # in the n8n UI: Workflows -> Import from File -> n8n/rgukt-career-mcp-tools.json
 ```
 Then create two credentials in n8n and attach them to the nodes: **Gmail OAuth2** and **SerpAPI** (API key). Open the workflow, check the MCP Server Trigger path equals `1f303461-d2b5-48db-90c0-8f5282d5f6f7` (or update the URL in `agent.py`), and **activate** the workflow. Credentials are not exported, so they must be re-entered on a new machine.
