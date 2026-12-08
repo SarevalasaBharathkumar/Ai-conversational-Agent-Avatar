@@ -108,12 +108,29 @@ Open http://localhost:3000 and start a session. The agent log should show `regis
 ## n8n MCP tools (email + web search)
 `agent.py` connects to an n8n MCP server at `http://localhost:5678/mcp/1f303461-d2b5-48db-90c0-8f5282d5f6f7`. The workflow is saved in `n8n/rgukt-career-mcp-tools.json` (MCP Server Trigger with **Gmail send** and **SerpAPI search** tools). Without it the agent still starts, but the email/search tools are unavailable.
 
-Setup:
+Setup (an AI agent can do steps 1-3 and 5 by itself; step 4 needs the human):
 ```bash
-npm i -g n8n@1.111.0 && n8n start                                  # http://localhost:5678
-# in the n8n UI: Workflows -> Import from File -> n8n/rgukt-career-mcp-tools.json
+# 1. Install the pinned version
+npm install -g n8n@1.111.0
+
+# 2. Import the saved workflow (no browser needed; run from the repo root)
+n8n import:workflow --input=n8n/rgukt-career-mcp-tools.json
+n8n list:workflow                                   # note the workflow's ID
+
+# 3. Activate it, then start n8n (http://localhost:5678)
+n8n update:workflow --id=<ID from list> --active=true
+n8n start
 ```
-Then create two credentials in n8n and attach them to the nodes: **Gmail OAuth2** and **SerpAPI** (API key). Open the workflow, check the MCP Server Trigger path equals `1f303461-d2b5-48db-90c0-8f5282d5f6f7` (or update the URL in `agent.py`), and **activate** the workflow. Credentials are not exported, so they must be re-entered on a new machine.
+4. **Human steps (cannot be automated - ask the user):**
+   - On first start open http://localhost:5678 and create the **owner account** (email + password).
+   - **Gmail**: create a Gmail OAuth2 credential and click **Sign in with Google** in the browser (needs a Google Cloud OAuth client ID/secret, and the user's approval). Without it the agent still runs and web search works, but the email tool fails.
+5. **SerpAPI**: create a SerpAPI credential in the n8n UI (Credentials -> New -> SerpAPI -> API key), or, for an agent, with `n8n import:credentials --input=<file>` using a credentials JSON containing the user's SerpAPI key.
+
+The exported workflow refers to credentials by ID/name, and those IDs do not exist on a new machine. After creating the two credentials, open the workflow in the n8n editor, click the **Gmail** and **SerpAPI** nodes, select the new credentials once, save, and make sure the workflow is **Active**. Also check the MCP Server Trigger path equals `1f303461-d2b5-48db-90c0-8f5282d5f6f7` (or update the URL in `agent.py`). Credentials are never exported to this repo.
+
+Check it works (agent running not required): `GET http://localhost:5678/mcp/1f303461-d2b5-48db-90c0-8f5282d5f6f7` should answer with `content-type: text/event-stream`; a 404 means the workflow is not active.
+
+> The import/activate commands exist in n8n 1.111 but were not re-run from a clean install; the SSE check and the Gmail/SerpAPI tools were tested on the development machine.
 
 ## How the RAG works
 This is a RAG (retrieval-augmented generation) system. The PDFs in `rag_docs/` are uploaded to a **Pinecone Assistant** (named by `ASSISTANT_NAME`). When a student asks about companies, CGPA, placement stats, etc., the LLM calls the `ask_knowledge_base` tool in `livekit-voice-agent/agent.py`, which queries that Assistant and speaks the answer. Nothing is stored in this repo except the source PDFs; the index lives in Pinecone.
