@@ -6,4 +6,6 @@ dependencies = [
     "livekit-agents[bey,mcp,silero,turn-detector]~=1.2",
     "livekit-plugins-noise-cancellation~=0.2",
     "python-dotenv>=1.2.1",
+    "pinecone==8.0.0",
+    "pinecone-plugin-assistant==3.0.1",
 ]
