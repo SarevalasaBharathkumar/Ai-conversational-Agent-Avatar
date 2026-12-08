@@ -27,7 +27,7 @@ class GeminiRAG:
 
         self.client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
         self.store = os.environ["GEMINI_STORE_NAME"]  # printed by ingest_gemini.py
-        self.model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        self.model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
     def ask(self, question: str) -> str:
         from google.genai import types

@@ -90,9 +90,9 @@ Code: `livekit-voice-agent/rag.py`. Both answer through the same `ask_knowledge_
   2. Index the documents: `cd livekit-voice-agent && uv run ingest_gemini.py` (uploads everything in `rag_docs/`).
   3. Copy the printed `GEMINI_STORE_NAME=fileSearchStores/...` into `.env.local` and restart the agent.
 
-**Behaviour:** by default Pinecone is tried first; if it errors (outage, quota, bad key) the query goes to Gemini automatically. Gemini is only added when `GEMINI_API_KEY` and `GEMINI_STORE_NAME` are set. Override with `RAG_BACKEND`: `pinecone` (no fallback), `gemini` (Gemini only), or a priority list like `gemini,pinecone`. Optional `GEMINI_MODEL` (default `gemini-2.5-flash`). The agent log prints `[rag] ...` lines showing which backends are active and when a fallback happens.
+**Behaviour:** by default Pinecone is tried first; if it errors (outage, quota, bad key) the query goes to Gemini automatically. Gemini is only added when `GEMINI_API_KEY` and `GEMINI_STORE_NAME` are set. Override with `RAG_BACKEND`: `pinecone` (no fallback), `gemini` (Gemini only), or a priority list like `gemini,pinecone`. Optional `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). The agent log prints `[rag] ...` lines showing which backends are active and when a fallback happens.
 
-> The Gemini path was written against the `google-genai` File Search API but has not been run end-to-end (no Gemini key was available); the Pinecone path is tested.
+> Both backends have been tested end-to-end. If Gemini returns a 404 "model no longer available", set `GEMINI_MODEL` to a current model name.
 
 To add another backend, add a class with `ask(question) -> str` to `rag.py` and register it in `get_rag()`.
 
