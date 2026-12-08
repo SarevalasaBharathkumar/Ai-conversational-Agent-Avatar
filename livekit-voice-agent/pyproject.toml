@@ -9,4 +9,6 @@ dependencies = [
     "pinecone==8.0.0",
     "pinecone-plugin-assistant==3.0.1",
     "google-genai>=1.50",
+    "pypdf>=5.0",
+    "numpy>=2.0",
 ]

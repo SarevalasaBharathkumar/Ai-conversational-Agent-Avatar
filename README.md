@@ -35,7 +35,6 @@ BEY_API_KEY=
 # Optional - only to use Gemini instead of Pinecone (see "RAG backends")
 RAG_BACKEND=           # pinecone (default) or gemini
 GEMINI_API_KEY=
-GEMINI_STORE_NAME=     # printed by `uv run ingest_gemini.py`
 ```
 
 **`agent-starter-react/.env.local`**
@@ -81,18 +80,15 @@ Then create two credentials in n8n and attach them to the nodes: **Gmail OAuth2*
 ## How the RAG works
 This is a RAG (retrieval-augmented generation) system. The PDFs in `rag_docs/` are uploaded to a **Pinecone Assistant** (named by `ASSISTANT_NAME`). When a student asks about companies, CGPA, placement stats, etc., the LLM calls the `ask_knowledge_base` tool in `livekit-voice-agent/agent.py`, which queries that Assistant and speaks the answer. Nothing is stored in this repo except the source PDFs; the index lives in Pinecone.
 
-## RAG backends: Pinecone (primary) with Gemini fallback
+## RAG backends: Pinecone (primary) with self-managed Gemini fallback
 Code: `livekit-voice-agent/rag.py`. Both answer through the same `ask_knowledge_base` tool.
 
-- **Pinecone** (primary): needs `PINECONE_API_KEY` and `ASSISTANT_NAME`.
-- **Gemini File Search** (fallback): Google-managed vector store. Set it up once:
-  1. Get a key at https://aistudio.google.com/apikey and set `GEMINI_API_KEY`.
-  2. Index the documents: `cd livekit-voice-agent && uv run ingest_gemini.py` (uploads everything in `rag_docs/`).
-  3. Copy the printed `GEMINI_STORE_NAME=fileSearchStores/...` into `.env.local` and restart the agent.
+- **Pinecone** (primary): managed RAG. Needs `PINECONE_API_KEY` and `ASSISTANT_NAME`.
+- **Gemini** (fallback): self-managed vector RAG. We chunk the PDFs in `rag_docs/` (pypdf), embed the chunks with `gemini-embedding-001`, store the vectors in a local index (`livekit-voice-agent/rag_index/`), and at question time embed the question, take the top-5 chunks by cosine similarity, and have a Gemini model answer only from them. Needs only `GEMINI_API_KEY` (from https://aistudio.google.com/apikey).
 
-**Behaviour:** by default Pinecone is tried first; if it errors (outage, quota, bad key) the query goes to Gemini automatically. Gemini is only added when `GEMINI_API_KEY` and `GEMINI_STORE_NAME` are set. Override with `RAG_BACKEND`: `pinecone` (no fallback), `gemini` (Gemini only), or a priority list like `gemini,pinecone`. Optional `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). The agent log prints `[rag] ...` lines showing which backends are active and when a fallback happens.
+**Behaviour:** Pinecone is tried first; if it errors (outage, quota, bad key) the query goes to Gemini automatically. Gemini is added whenever `GEMINI_API_KEY` is set. Override with `RAG_BACKEND`: `pinecone` (no fallback), `gemini` (Gemini only), or a priority list like `gemini,pinecone`. Optional `GEMINI_MODEL` (default `gemini-3.5-flash-lite`; if you get a 404 "model no longer available", set a current model name). The agent log prints `[rag] ...` lines showing active backends and when a fallback happens.
 
-> Both backends have been tested end-to-end. If Gemini returns a 404 "model no longer available", set `GEMINI_MODEL` to a current model name.
+**Index:** `rag_index/` is committed and is rebuilt automatically if missing. **Whenever you change the documents, rebuild it:** `cd livekit-voice-agent && uv run ingest_gemini.py`. Both backends were tested end-to-end.
 
 To add another backend, add a class with `ask(question) -> str` to `rag.py` and register it in `get_rag()`.
 
@@ -102,7 +98,6 @@ The code is generic; only the content is RGUKT-specific. To turn it into, say, a
 1. **Replace the knowledge base**
    - Put your new documents in `rag_docs/` (delete the old PDFs).
    - Pinecone: create a new Assistant (or empty the old one), upload the new files, set `ASSISTANT_NAME` and `PINECONE_API_KEY` in `livekit-voice-agent/.env.local`.
-   - Gemini: run `uv run ingest_gemini.py` and set `GEMINI_STORE_NAME` (see above).
 2. **Rewrite the prompt** - in `agent.py`, edit the `RGUKT_CAREER_AGENT_PROMPT` string (rename it too). Change: Identity & Role, Core Responsibilities, Communication Style, the tool-usage rules, example conversations, error handling and prohibited actions. Keep the tool names (`ask_knowledge_base`, `send_gmail`, `web_search`) consistent with what the prompt tells the model to use.
 3. **Update the tool description** - the docstring of `ask_knowledge_base` in `agent.py` ("student information and placement statistics") is what the LLM reads to decide when to call it; describe your new topic.
 4. **Adjust the optional tools** - the email/search tools come from n8n (`n8n/`). Change the email subject/signature in the prompt, or remove `mcp_servers=[...]` in `agent.py` if you don't need them.
